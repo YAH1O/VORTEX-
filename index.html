@@ -60,44 +60,57 @@
 
 <div id="loginModal" class="modal">
   <div class="modal-box">
-    <button id="closeModal" class="close">×</button>
+    <button id="closeModal" class="close" type="button">×</button>
     <p class="tag">VORTEX CONTROL PANEL</p>
     <h2>ADMIN LOGIN</h2>
+
     <form id="loginForm" class="form">
-      <input id="adminEmail" type="email" placeholder="Admin email" required>
-      <input id="adminPassword" type="password" placeholder="Parol" required>
+      <label>ADMIN NAME</label>
+      <input id="adminName" type="text" placeholder="ADMIN-YAHYO" required>
+
+      <label>ADMIN CODE</label>
+      <input id="adminPassword" type="password" placeholder="Admin kodi" required>
+
       <button type="submit">KIRISH →</button>
     </form>
+
     <p id="loginMessage" class="status"></p>
   </div>
 </div>
 
 <section id="adminPanel" class="section admin-panel">
-  <h2>ADMIN PANEL</h2>
-  <button id="logoutButton" class="logout">CHIQISH</button>
+  <h2>VORTEX ADMIN PANEL</h2>
+  <button id="logoutButton" class="logout" type="button">CHIQISH</button>
 
   <h3>MAHSULOT QO‘SHISH</h3>
   <form id="productForm" class="form">
     <input id="productName" placeholder="Mahsulot nomi" maxlength="100" required>
     <input id="productPrice" type="number" min="1" placeholder="Narxi (so‘m)" required>
-    <label>1-rasm</label>
+
+    <label>1-RASM</label>
     <input id="productImage1" type="file" accept="image/*">
-    <label>2-rasm</label>
+
+    <label>2-RASM</label>
     <input id="productImage2" type="file" accept="image/*">
-    <label>3-rasm</label>
+
+    <label>3-RASM</label>
     <input id="productImage3" type="file" accept="image/*">
+
     <button type="submit">MAHSULOT QO‘SHISH</button>
   </form>
+
   <p id="productStatus" class="status"></p>
 
-  <h3>MAHSULOTLARNI BOSHQARISH</h3>
+  <h3>MAHSULOTLAR</h3>
   <div id="adminProductList"></div>
 
   <h3>SHIKOYATLAR</h3>
   <div id="complaintList"></div>
 </section>
 
-<footer>© 2026 VORTEX GAMING STORE</footer>
+<footer>
+  © 2026 VORTEX GAMING STORE
+</footer>
 
 <script type="module" src="script.js"></script>
 </body>
