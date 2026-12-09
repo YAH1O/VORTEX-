@@ -17,7 +17,7 @@
     <a href="#complaint">SHIKOYAT</a>
     <a href="#chat">LIVE CHAT</a>
   </nav>
-  <button id="adminButton">ADMIN</button>
+  <button id="adminButton" type="button">ADMIN</button>
 </header>
 
 <section class="hero" id="home">
@@ -58,7 +58,7 @@
   <p id="chatStatus" class="status"></p>
 </section>
 
-<div id="loginModal" class="modal">
+<div id="loginModal" class="modal" style="display:none;">
   <div class="modal-box">
     <button id="closeModal" class="close" type="button">×</button>
     <p class="tag">VORTEX CONTROL PANEL</p>
@@ -66,10 +66,10 @@
 
     <form id="loginForm" class="form">
       <label>ADMIN NAME</label>
-      <input id="adminName" type="text" placeholder="ADMIN-YAHYO" required>
+      <input id="adminName" type="text" placeholder="Admin nomi" autocomplete="username" required>
 
       <label>ADMIN CODE</label>
-      <input id="adminPassword" type="password" placeholder="Admin kodi" required>
+      <input id="adminPassword" type="password" placeholder="Admin kodi" autocomplete="current-password" required>
 
       <button type="submit">KIRISH →</button>
     </form>
@@ -78,7 +78,7 @@
   </div>
 </div>
 
-<section id="adminPanel" class="section admin-panel">
+<section id="adminPanel" class="section admin-panel" style="display:none;">
   <h2>VORTEX ADMIN PANEL</h2>
   <button id="logoutButton" class="logout" type="button">CHIQISH</button>
 
