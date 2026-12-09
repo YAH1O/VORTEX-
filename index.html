@@ -11,12 +11,15 @@
 
 <header class="header">
   <a href="#" class="logo">VORTEX<span>.</span></a>
+
   <nav>
     <a href="#home">BOSH SAHIFA</a>
     <a href="#products">MAHSULOTLAR</a>
     <a href="#chat">LIVE CHAT</a>
     <a href="#complaints">SHIKOYAT</a>
   </nav>
+
+  <button id="themeToggle" class="theme-toggle" type="button">☀️</button>
 </header>
 
 <main>
@@ -35,6 +38,7 @@
       </div>
       <div class="product-count" id="productCount">0 ta mahsulot</div>
     </div>
+
     <div class="products-list" id="productsList">
       <p class="loading">Mahsulotlar yuklanmoqda...</p>
     </div>
@@ -42,22 +46,26 @@
 
   <section class="contact-section" id="chat">
     <p class="small-label">ALOQA</p>
-    <h2>LIVE CHAT</h2>
+    <h2>UMUMIY LIVE CHAT</h2>
+
     <div class="chat-box">
       <div id="chatMessages" class="chat-messages">
         Chat yuklanmoqda...
       </div>
+
       <form id="chatForm" class="chat-form">
-        <input id="chatUsername" type="text" placeholder="Ismingiz" required>
-        <input id="chatMessage" type="text" placeholder="Xabaringiz..." required>
+        <input id="chatUsername" type="text" placeholder="Ismingiz" maxlength="40" required>
+        <input id="chatMessage" type="text" placeholder="Xabaringiz..." maxlength="500" required>
         <button class="main-btn" type="submit">YUBORISH</button>
       </form>
+      <p id="chatStatus" class="status"></p>
     </div>
   </section>
 
   <section class="contact-section" id="complaints">
     <p class="small-label">FIKR VA TAKLIFLAR</p>
     <h2>SHIKOYAT YUBORISH</h2>
+
     <form id="complaintForm" class="simple-form">
       <input id="complaintName" type="text" placeholder="Ismingiz" required>
       <textarea id="complaintMessage" placeholder="Shikoyat yoki taklifingiz..." required></textarea>
@@ -76,14 +84,17 @@
 <div class="modal" id="productModal">
   <div class="modal-content product-modal-content">
     <button class="modal-close" type="button" data-close="productModal">×</button>
+
     <div class="product-gallery">
+      <img id="detailMainImage" class="detail-main-image" alt="Mahsulot rasmi">
+
       <div class="gallery-thumbnails">
         <img id="detailThumb1" alt="Rasm 1">
         <img id="detailThumb2" alt="Rasm 2">
         <img id="detailThumb3" alt="Rasm 3">
       </div>
-      <img id="detailMainImage" class="detail-main-image" alt="Mahsulot rasmi">
     </div>
+
     <div class="product-details">
       <h2 id="detailName">Mahsulot nomi</h2>
       <p id="detailPrice" class="detail-price">0 so'm</p>
@@ -98,8 +109,10 @@
 <div class="modal" id="orderModal">
   <div class="modal-content">
     <button class="modal-close" type="button" data-close="orderModal">×</button>
+
     <p class="small-label">VORTEX STORE</p>
     <h2>BUYURTMA BERISH</h2>
+
     <form id="orderForm" class="simple-form">
       <input id="orderProductName" type="text" placeholder="Mahsulot" readonly>
       <input id="orderProductPrice" type="text" placeholder="Narxi" readonly>
@@ -117,11 +130,13 @@
 <div class="modal" id="loginModal">
   <div class="modal-content">
     <button class="modal-close" type="button" data-close="loginModal">×</button>
+
     <p class="small-label">VORTEX CONTROL PANEL</p>
     <h2>ADMIN LOGIN</h2>
+
     <form id="loginForm" class="simple-form">
-      <input id="adminName" type="text" placeholder="Admin nomi" required>
-      <input id="adminCode" type="password" placeholder="Admin kodi" required>
+      <input id="adminEmail" type="email" placeholder="Admin email" required>
+      <input id="adminPassword" type="password" placeholder="Admin paroli" required>
       <button class="main-btn" type="submit">KIRISH</button>
       <p id="loginStatus" class="status"></p>
     </form>
@@ -130,6 +145,7 @@
 
 <!-- ADMIN PANEL -->
 <section id="adminPanel" class="admin-panel hidden">
+
   <div class="admin-header">
     <div>
       <p class="small-label">VORTEX CONTROL</p>
@@ -140,6 +156,7 @@
 
   <div class="admin-section">
     <h3>YANGI MAHSULOT QO‘SHISH</h3>
+
     <form id="addProductForm" class="simple-form">
       <input id="productName" type="text" placeholder="Mahsulot nomi" required>
       <input id="productPrice" type="number" placeholder="Narxi (so‘m)" min="0" required>
@@ -176,9 +193,10 @@
     <h3>SHIKOYATLAR</h3>
     <div id="adminComplaintsList">Shikoyatlar yuklanmoqda...</div>
   </div>
+
 </section>
 
-<!-- KICHKINA ADMIN TUGMASI -->
+<!-- ADMIN TUGMASI -->
 <button id="adminButton" class="admin-mini" type="button" aria-label="Admin">A</button>
 
 <script type="module" src="script.js"></script>
