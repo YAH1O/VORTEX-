@@ -17,7 +17,7 @@
     <a href="#complaint">SHIKOYAT</a>
     <a href="#chat">LIVE CHAT</a>
   </nav>
-  <button id="adminButton" type="button">ADMIN</button>
+  <button id="adminButton" type="button" style="display:none;">ADMIN</button>
 </header>
 
 <section class="hero" id="home">
@@ -30,9 +30,7 @@
 <section class="section" id="products">
   <p class="tag">OUR COLLECTION</p>
   <h2>MAHSULOTLAR</h2>
-  <div id="productList" class="product-list">
-    <p>Mahsulotlar yuklanmoqda...</p>
-  </div>
+  <div id="productList" class="product-list">Yuklanmoqda...</div>
 </section>
 
 <section class="section" id="complaint">
@@ -49,7 +47,7 @@
 <section class="section" id="chat">
   <p class="tag">COMMUNITY</p>
   <h2>VORTEX LIVE CHAT</h2>
-  <div id="chatMessages" class="chat-messages">Xabarlar yuklanmoqda...</div>
+  <div id="chatMessages" class="chat-messages">Yuklanmoqda...</div>
   <form id="chatForm" class="chat-form">
     <input id="chatName" placeholder="Ismingiz" maxlength="40" required>
     <input id="chatText" placeholder="Xabaringiz..." maxlength="500" required>
@@ -63,54 +61,42 @@
     <button id="closeModal" class="close" type="button">×</button>
     <p class="tag">VORTEX CONTROL PANEL</p>
     <h2>ADMIN LOGIN</h2>
-
     <form id="loginForm" class="form">
       <label>ADMIN NAME</label>
-      <input id="adminName" type="text" placeholder="Admin nomi" autocomplete="username" required>
-
-      <label>ADMIN CODE</label>
-      <input id="adminPassword" type="password" placeholder="Admin kodi" autocomplete="current-password" required>
-
+      <input id="adminName" placeholder="Admin nomi" required>
+      <label>ADMIN PASSWORD</label>
+      <input id="adminPassword" type="password" placeholder="Admin paroli" required>
       <button type="submit">KIRISH →</button>
     </form>
-
     <p id="loginMessage" class="status"></p>
   </div>
 </div>
 
 <section id="adminPanel" class="section admin-panel" style="display:none;">
   <h2>VORTEX ADMIN PANEL</h2>
-  <button id="logoutButton" class="logout" type="button">CHIQISH</button>
+  <button id="logoutButton" type="button">CHIQISH</button>
 
   <h3>MAHSULOT QO‘SHISH</h3>
   <form id="productForm" class="form">
     <input id="productName" placeholder="Mahsulot nomi" maxlength="100" required>
     <input id="productPrice" type="number" min="1" placeholder="Narxi (so‘m)" required>
-
     <label>1-RASM</label>
     <input id="productImage1" type="file" accept="image/*">
-
     <label>2-RASM</label>
     <input id="productImage2" type="file" accept="image/*">
-
     <label>3-RASM</label>
     <input id="productImage3" type="file" accept="image/*">
-
     <button type="submit">MAHSULOT QO‘SHISH</button>
   </form>
 
   <p id="productStatus" class="status"></p>
-
   <h3>MAHSULOTLAR</h3>
   <div id="adminProductList"></div>
-
   <h3>SHIKOYATLAR</h3>
   <div id="complaintList"></div>
 </section>
 
-<footer>
-  © 2026 VORTEX GAMING STORE
-</footer>
+<footer>© 2026 VORTEX GAMING STORE</footer>
 
 <script type="module" src="script.js"></script>
 </body>
