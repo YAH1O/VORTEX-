@@ -3,544 +3,288 @@ import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js
 
 const SUPABASE_URL = "https://vsangukeqikloygewahu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_QbMUUIaGQdickwk50rhnxg_UWmYQG4o";
+const FUNCTION_URL = `${SUPABASE_URL}/functions/v1/super-endpoint`;
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const $ = id => document.getElementById(id);
 let products = [];
 let selectedProduct = null;
-let selectedImages = [];
-let adminToken = sessionStorage.getItem("vortex_admin_token") || "";
+let adminToken = sessionStorage.getItem("vortex_admin_token");
 
-const $ = id => document.getElementById(id);
-
-function show(id) {
-  $(id)?.classList.add("show");
+function money(value){
+  return Number(value || 0).toLocaleString("uz-UZ") + " so'm";
 }
-
-function hide(id) {
-  $(id)?.classList.remove("show");
+function message(id,text){
+  if($(id)) $(id).textContent=text;
 }
-
-function money(value) {
-  return Number(value).toLocaleString("uz-UZ") + " so'm";
+function showModal(id){
+  $(id).classList.add("show");
 }
-
-function message(id, text) {
-  if ($(id)) $(id).textContent = text;
+function closeModal(id){
+  $(id).classList.remove("show");
 }
-
-async function adminAction(action, extra = {}) {
-  const { data, error } = await supabase.functions.invoke("super-endpoint", {
-    body: {
-      action,
-      token: adminToken,
-      ...extra
-    }
-  });
-
-  if (error) throw new Error(error.message || "Server xatosi");
-  if (data?.error) throw new Error(data.error);
-  if (data?.success === false) throw new Error(data.message || "Xatolik");
-
-  return data;
-}
-
-// PRODUCTS
-async function loadProducts() {
-  const list = $("productsList");
-  list.innerHTML = "<p>Yuklanmoqda...</p>";
-
-  const { data, error } = await supabase
-    .from("products")
-    .select("*")
-    .order("created_at", { ascending: false });
-
-  if (error) {
-    list.textContent = "Mahsulotlarni yuklashda xatolik: " + error.message;
-    return;
-  }
-
-  products = data || [];
-
-  if (!products.length) {
-    list.textContent = "Hozircha mahsulot yo'q.";
-    return;
-  }
-
-  list.innerHTML = "";
-
-  products.forEach(product => {
-    const card = document.createElement("article");
-    card.className = "product-card";
-
-    const img = document.createElement("img");
-    img.src = product.image1 || "";
-    img.alt = product.name;
-    img.loading = "lazy";
-
-    const title = document.createElement("h3");
-    title.textContent = product.name;
-
-    const price = document.createElement("p");
-    price.textContent = money(product.price);
-
-    const button = document.createElement("button");
-    button.textContent = "BATAFSIL KO'RISH";
-    button.addEventListener("click", () => openProduct(product));
-
-    card.append(img, title, price, button);
-    list.appendChild(card);
-  });
-}
-
-// PRODUCT GALLERY
-function openProduct(product) {
-  selectedProduct = product;
-
-  const images = [
-    product.image1,
-    product.image2,
-    product.image3
-  ].filter(Boolean);
-
-  selectedImages = images;
-
-  $("detailName").textContent = product.name;
-  $("detailPrice").textContent = money(product.price);
-
-  $("detailMainImage").src = images[0] || "";
-
-  const thumbs = [
-    $("detailThumb1"),
-    $("detailThumb2"),
-    $("detailThumb3")
-  ];
-
-  thumbs.forEach((img, index) => {
-    const button = img.parentElement;
-    const url = images[index];
-
-    button.style.display = url ? "block" : "none";
-
-    if (url) {
-      img.src = url;
-      button.classList.toggle("active", index === 0);
-    }
-  });
-
-  const advantages = $("detailAdvantages");
-  advantages.innerHTML = "";
-
-  const items = Array.isArray(product.advantages)
-    ? product.advantages
-    : typeof product.advantages === "string"
-      ? product.advantages.split("\n")
-      : [];
-
-  if (!items.length) {
-    const li = document.createElement("li");
-    li.textContent = "Afzalliklar tez orada qo'shiladi.";
-    advantages.appendChild(li);
-  } else {
-    items.forEach(item => {
-      const li = document.createElement("li");
-      li.textContent = item;
-      advantages.appendChild(li);
-    });
-  }
-
-  show("productModal");
-}
-
-[0, 1, 2].forEach(index => {
-  const button = document.querySelector(
-    `.thumbnail[data-index="${index}"]`
-  );
-
-  button.addEventListener("click", () => {
-    const image = selectedImages[index];
-    if (!image) return;
-
-    $("detailMainImage").src = image;
-
-    document.querySelectorAll(".thumbnail").forEach(el => {
-      el.classList.remove("active");
-    });
-
-    button.classList.add("active");
+document.querySelectorAll("[data-close]").forEach(button=>{
+  button.addEventListener("click",()=>closeModal(button.dataset.close));
+});
+document.querySelectorAll(".modal").forEach(modal=>{
+  modal.addEventListener("click",e=>{
+    if(e.target===modal) modal.classList.remove("show");
   });
 });
 
-$("closeProduct").addEventListener("click", () => hide("productModal"));
+async function api(action,data={},auth=true){
+  const headers={"Content-Type":"application/json"};
+  if(auth && adminToken) headers.Authorization=`Bearer ${adminToken}`;
+  const response=await fetch(FUNCTION_URL,{
+    method:"POST",
+    headers,
+    body:JSON.stringify({action,...data})
+  });
+  const result=await response.json().catch(()=>({error:"Server javobi noto‘g‘ri"}));
+  if(!response.ok) throw new Error(result.error || result.message || "Server xatosi");
+  return result;
+}
 
-// ORDER
-$("buyProductBtn").addEventListener("click", () => {
-  if (!selectedProduct) return;
+async function loadProducts(){
+  const {data,error}=await supabase.from("products").select("*").order("created_at",{ascending:false});
+  if(error) throw error;
+  products=data||[];
+  renderProducts();
+}
 
-  $("orderProductName").textContent = selectedProduct.name;
-  $("orderProductPrice").textContent = money(selectedProduct.price);
+function renderProducts(){
+  const list=$("productsList");
+  if(!products.length){
+    list.innerHTML='<p class="loading">Hozircha mahsulot yo‘q.</p>';
+    return;
+  }
+  list.innerHTML=products.map(p=>`
+    <article class="product-card">
+      <img src="${safe(p.image1)}" alt="${safe(p.name)}">
+      <div class="product-card-info">
+        <h3>${safe(p.name)}</h3>
+        <div class="price">${money(p.price)}</div>
+        <button class="main-btn" data-product="${p.id}">KO‘RISH</button>
+      </div>
+    </article>
+  `).join("");
+  list.querySelectorAll("[data-product]").forEach(btn=>{
+    btn.addEventListener("click",()=>openProduct(btn.dataset.product));
+  });
+}
+function safe(value){
+  return String(value??"").replace(/[&<>"']/g,c=>({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
 
-  hide("productModal");
-  show("orderModal");
+function openProduct(id){
+  selectedProduct=products.find(p=>String(p.id)===String(id));
+  if(!selectedProduct) return;
+  $("detailName").textContent=selectedProduct.name;
+  $("detailPrice").textContent=money(selectedProduct.price);
+  const images=[selectedProduct.image1,selectedProduct.image2,selectedProduct.image3].filter(Boolean);
+  $("detailMainImage").src=images[0]||"";
+  ["detailThumb1","detailThumb2","detailThumb3"].forEach((id,i)=>{
+    const el=$(id);
+    el.src=images[i]||"";
+    el.style.display=images[i]?"block":"none";
+    el.onclick=()=>{$("detailMainImage").src=images[i];};
+  });
+  let advantages=selectedProduct.advantages||[];
+  if(typeof advantages==="string"){
+    try{advantages=JSON.parse(advantages)}catch{advantages=advantages.split("\n")}
+  }
+  $("detailAdvantages").innerHTML=(Array.isArray(advantages)?advantages:[])
+    .map(item=>`<li>${safe(item)}</li>`).join("")||"<li>Ma'lumot tez orada qo‘shiladi.</li>";
+  showModal("productModal");
+}
+
+$("buyProductBtn").addEventListener("click",()=>{
+  if(!selectedProduct) return;
+  $("orderProductName").value=selectedProduct.name;
+  $("orderProductPrice").value=money(selectedProduct.price);
+  closeModal("productModal");
+  showModal("orderModal");
 });
 
-$("closeOrder").addEventListener("click", () => hide("orderModal"));
-
-$("orderForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const button = event.submitter;
-  button.disabled = true;
-  message("orderStatus", "Buyurtma yuborilmoqda...");
-
-  try {
-    await adminAction("createOrder", {
-      product_id: selectedProduct.id,
-      product_name: selectedProduct.name,
-      product_price: selectedProduct.price,
-      customer_name: $("orderName").value.trim(),
-      phone: $("orderPhone").value.trim(),
-      telegram: $("orderTelegram").value.trim(),
-      address: $("orderAddress").value.trim()
-    });
-
-    message("orderStatus", "Buyurtmangiz qabul qilindi!");
+$("orderForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!selectedProduct) return;
+  const button=e.submitter;
+  button.disabled=true;
+  message("orderStatus","Buyurtma yuborilmoqda...");
+  try{
+    await api("createOrder",{
+      product_id:selectedProduct.id,
+      product_name:selectedProduct.name,
+      product_price:selectedProduct.price,
+      customer_name:$("orderName").value.trim(),
+      phone:$("orderPhone").value.trim(),
+      telegram:$("orderTelegram").value.trim(),
+      address:$("orderAddress").value.trim()
+    },false);
+    message("orderStatus","Buyurtmangiz qabul qilindi!");
     $("orderForm").reset();
+  }catch(err){message("orderStatus","Xato: "+err.message)}
+  finally{button.disabled=false}
+});
 
-  } catch (error) {
-    message("orderStatus", "Xatolik: " + error.message);
-  } finally {
-    button.disabled = false;
+$("adminOpen").addEventListener("click",()=>showModal("loginModal"));
+
+$("loginForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  message("loginStatus","Tekshirilmoqda...");
+  try{
+    const result=await api("login",{
+      name:$("adminName").value.trim(),
+      code:$("adminCode").value
+    },false);
+    adminToken=result.token;
+    sessionStorage.setItem("vortex_admin_token",adminToken);
+    closeModal("loginModal");
+    $("adminPanel").classList.remove("hidden");
+    await loadAdminData();
+  }catch(err){message("loginStatus","Xato: "+err.message)}
+});
+
+async function loadAdminData(){
+  try{
+    const [orderData,complaintData]=await Promise.all([
+      api("orders"),api("complaints")
+    ]);
+    renderOrders(orderData.orders||orderData.data||[]);
+    renderComplaints(complaintData.complaints||complaintData.data||[]);
+    renderAdminProducts();
+  }catch(err){
+    message("adminOrdersList","Ma'lumotlarni yuklashda xato: "+err.message);
   }
-});
-
-// ADMIN LOGIN
-$("adminOpen").addEventListener("click", () => show("loginModal"));
-$("closeLogin").addEventListener("click", () => hide("loginModal"));
-$("closeAdmin").addEventListener("click", () => hide("adminPanel"));
-
-$("loginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  message("loginStatus", "Tekshirilmoqda...");
-
-  try {
-    const { data, error } = await supabase.functions.invoke(
-      "super-endpoint",
-      {
-        body: {
-          action: "login",
-          name: $("adminName").value.trim(),
-          code: $("adminCode").value
-        }
-      }
-    );
-
-    if (error) throw new Error(error.message);
-    if (!data?.success) {
-      throw new Error(data?.message || "SIZ ADMIN EMASSIZ!");
-    }
-
-    adminToken = data.token;
-    sessionStorage.setItem("vortex_admin_token", adminToken);
-
-    hide("loginModal");
-    show("adminPanel");
-
-    $("loginForm").reset();
-    loadAdminData();
-
-  } catch (error) {
-    message("loginStatus", error.message);
-  }
-});
-
-$("adminLogout").addEventListener("click", () => {
-  adminToken = "";
-  sessionStorage.removeItem("vortex_admin_token");
-  hide("adminPanel");
-});
-
-// IMAGE CONVERSION
-function fileToBase64(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-
-    reader.onload = () => {
-      resolve(reader.result.split(",")[1]);
-    };
-
-    reader.onerror = reject;
-    reader.readAsDataURL(file);
-  });
 }
 
-// ADD PRODUCT
-$("addProductForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const button = event.submitter;
-  button.disabled = true;
-
-  message("addProductStatus", "Mahsulot qo'shilmoqda...");
-
-  try {
-    const files = [
-      $("productImage1").files[0],
-      $("productImage2").files[0],
-      $("productImage3").files[0]
-    ].filter(Boolean);
-
-    if (files.length > 3) throw new Error("Maksimum 3 ta rasm.");
-
-    const images = [];
-
-    for (const file of files) {
-      if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-        throw new Error("Faqat JPG, PNG yoki WEBP rasmlar.");
-      }
-
-      if (file.size > 2 * 1024 * 1024) {
-        throw new Error("Har bir rasm 2 MB dan kichik bo'lsin.");
-      }
-
-      images.push({
-        type: file.type,
-        data: await fileToBase64(file)
-      });
-    }
-
-    const advantages = $("productAdvantages").value
-      .split("\n")
-      .map(x => x.trim())
-      .filter(Boolean);
-
-    await adminAction("addProduct", {
-      name: $("productName").value.trim(),
-      price: Number($("productPrice").value),
-      images,
-      advantages
-    });
-
-    message("addProductStatus", "Mahsulot qo'shildi!");
-    $("addProductForm").reset();
-
-    await loadProducts();
-    await loadAdminProducts();
-
-  } catch (error) {
-    message("addProductStatus", "Xatolik: " + error.message);
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// ADMIN PRODUCTS
-async function loadAdminProducts() {
-  const box = $("adminProductsList");
-  box.innerHTML = "";
-
-  products.forEach(product => {
-    const item = document.createElement("div");
-    item.className = "admin-product";
-
-    const name = document.createElement("strong");
-    name.textContent = product.name + " — " + money(product.price);
-
-    const button = document.createElement("button");
-    button.textContent = "O'CHIRISH";
-
-    button.addEventListener("click", async () => {
-      if (!confirm("Mahsulotni o'chirasizmi?")) return;
-
-      try {
-        await adminAction("deleteProduct", {
-          id: product.id
-        });
-
+function renderAdminProducts(){
+  $("adminProductsList").innerHTML=products.map(p=>`
+    <div class="admin-item">
+      <span>${safe(p.name)} — ${money(p.price)}</span>
+      <button class="delete-btn" data-delete="${p.id}">O‘CHIRISH</button>
+    </div>`).join("")||"Mahsulot yo‘q";
+  $("adminProductsList").querySelectorAll("[data-delete]").forEach(btn=>{
+    btn.addEventListener("click",async()=>{
+      if(!confirm("Mahsulotni o‘chirasizmi?")) return;
+      try{
+        await api("deleteProduct",{id:btn.dataset.delete});
         await loadProducts();
-        await loadAdminProducts();
-
-      } catch (error) {
-        alert("Xatolik: " + error.message);
-      }
+        renderAdminProducts();
+      }catch(err){alert(err.message)}
     });
-
-    item.append(name, button);
-    box.appendChild(item);
   });
 }
 
-// ADMIN ORDERS
-async function loadOrders() {
-  const box = $("adminOrdersList");
-  box.textContent = "Buyurtmalar yuklanmoqda...";
+function renderOrders(items){
+  $("adminOrdersList").innerHTML=items.map(o=>`
+    <div class="admin-item">
+      <div>
+        <b>${safe(o.product_name)}</b><br>
+        ${safe(o.customer_name)} · ${safe(o.phone)}<br>
+        Telegram: ${safe(o.telegram)}<br>
+        Manzil: ${safe(o.address)}<br>
+        ${money(o.product_price)}
+      </div>
+    </div>`).join("")||"Hozircha buyurtma yo‘q";
+}
+function renderComplaints(items){
+  $("adminComplaintsList").innerHTML=items.map(c=>`
+    <div class="admin-item"><div><b>${safe(c.name)}</b><br>${safe(c.message)}</div></div>
+  `).join("")||"Shikoyatlar yo‘q";
+}
 
-  try {
-    const data = await adminAction("orders");
-
-    box.innerHTML = "";
-
-    if (!data.orders?.length) {
-      box.textContent = "Hozircha buyurtmalar yo'q.";
-      return;
-    }
-
-    data.orders.forEach(order => {
-      const item = document.createElement("div");
-      item.className = "admin-order";
-
-      const details = document.createElement("p");
-      details.textContent =
-        "Mahsulot: " + order.product_name +
-        "\nIsm: " + order.customer_name +
-        "\nTelefon: " + order.phone +
-        "\nTelegram: " + order.telegram +
-        "\nManzil: " + order.address +
-        "\nNarx: " + money(order.product_price);
-
-      item.appendChild(details);
-      box.appendChild(item);
+$("addProductForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const button=e.submitter;
+  button.disabled=true;
+  message("addProductStatus","Mahsulot yuklanmoqda...");
+  try{
+    const form=new FormData();
+    form.append("action","addProduct");
+    form.append("name",$("productName").value.trim());
+    form.append("price",$("productPrice").value);
+    form.append("advantages",JSON.stringify($("productAdvantages").value.split("\n").map(x=>x.trim()).filter(Boolean)));
+    ["productImage1","productImage2","productImage3"].forEach((id,i)=>{
+      const file=$(id).files[0];
+      if(file) form.append(`image${i+1}`,file);
     });
-
-  } catch (error) {
-    box.textContent = "Buyurtmalarni olishda xatolik: " + error.message;
-  }
-}
-
-// ADMIN COMPLAINTS
-async function loadComplaints() {
-  const box = $("adminComplaintsList");
-  box.textContent = "Yuklanmoqda...";
-
-  try {
-    const data = await adminAction("complaints");
-
-    box.innerHTML = "";
-
-    if (!data.complaints?.length) {
-      box.textContent = "Murojaatlar yo'q.";
-      return;
-    }
-
-    data.complaints.forEach(complaint => {
-      const item = document.createElement("div");
-      item.className = "admin-complaint";
-
-      const p = document.createElement("p");
-      p.textContent = complaint.name + ": " + complaint.message;
-
-      item.appendChild(p);
-      box.appendChild(item);
+    const response=await fetch(FUNCTION_URL,{
+      method:"POST",
+      headers:{Authorization:`Bearer ${adminToken}`},
+      body:form
     });
-
-  } catch (error) {
-    box.textContent = error.message;
-  }
-}
-
-async function loadAdminData() {
-  await loadProducts();
-  await loadAdminProducts();
-  await loadOrders();
-  await loadComplaints();
-}
-
-// CHAT
-async function loadChat() {
-  const box = $("chatMessages");
-
-  const { data, error } = await supabase
-    .from("chat")
-    .select("*")
-    .order("created_at", { ascending: true })
-    .limit(100);
-
-  if (error) {
-    box.textContent = "Chatni yuklashda xatolik.";
-    return;
-  }
-
-  box.innerHTML = "";
-
-  data.forEach(addChatMessage);
-  box.scrollTop = box.scrollHeight;
-}
-
-function addChatMessage(item) {
-  const box = $("chatMessages");
-  const div = document.createElement("div");
-  div.className = "chat-message";
-
-  const name = document.createElement("strong");
-  name.textContent = item.username + ": ";
-
-  const text = document.createElement("span");
-  text.textContent = item.message;
-
-  div.append(name, text);
-  box.appendChild(div);
-}
-
-$("chatForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  const username = $("chatUsername").value.trim();
-  const text = $("chatMessage").value.trim();
-
-  if (!username || !text) return;
-
-  const { error } = await supabase
-    .from("chat")
-    .insert({ username, message: text });
-
-  if (error) {
-    alert("Xabar yuborilmadi: " + error.message);
-    return;
-  }
-
-  $("chatMessage").value = "";
-  await loadChat();
+    const result=await response.json();
+    if(!response.ok) throw new Error(result.error||"Mahsulot qo‘shilmadi");
+    message("addProductStatus","Mahsulot qo‘shildi!");
+    $("addProductForm").reset();
+    await loadProducts();
+    renderAdminProducts();
+  }catch(err){message("addProductStatus","Xato: "+err.message)}
+  finally{button.disabled=false}
 });
 
-supabase
-  .channel("vortex-chat")
-  .on(
-    "postgres_changes",
-    {
-      event: "INSERT",
-      schema: "public",
-      table: "chat"
-    },
-    payload => {
-      addChatMessage(payload.new);
-      $("chatMessages").scrollTop = $("chatMessages").scrollHeight;
-    }
-  )
+$("adminLogout").addEventListener("click",()=>{
+  adminToken=null;
+  sessionStorage.removeItem("vortex_admin_token");
+  $("adminPanel").classList.add("hidden");
+});
+
+$("complaintForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  try{
+    const {error}=await supabase.from("complaints").insert({
+      name:$("complaintName").value.trim(),
+      message:$("complaintMessage").value.trim()
+    });
+    if(error) throw error;
+    message("complaintStatus","Shikoyat yuborildi!");
+    $("complaintForm").reset();
+  }catch(err){message("complaintStatus","Xato: "+err.message)}
+});
+
+async function loadChat(){
+  const {data,error}=await supabase.from("chat").select("*").order("created_at",{ascending:true}).limit(100);
+  if(error) throw error;
+  renderChat(data||[]);
+}
+function renderChat(items){
+  $("chatMessages").innerHTML=items.map(m=>`
+    <div class="chat-message"><b>${safe(m.username)}</b>: ${safe(m.message)}</div>
+  `).join("")||"Hozircha xabar yo‘q";
+  $("chatMessages").scrollTop=$("chatMessages").scrollHeight;
+}
+$("chatForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  const {error}=await supabase.from("chat").insert({
+    username:$("chatUsername").value.trim(),
+    message:$("chatMessage").value.trim()
+  });
+  if(error){alert(error.message);return}
+  $("chatMessage").value="";
+});
+supabase.channel("vortex-chat")
+  .on("postgres_changes",{event:"INSERT",schema:"public",table:"chat"},()=>loadChat())
   .subscribe();
 
-// COMPLAINTS
-$("complaintForm").addEventListener("submit", async event => {
-  event.preventDefault();
-
-  message("complaintStatus", "Yuborilmoqda...");
-
-  const { error } = await supabase
-    .from("complaints")
-    .insert({
-      name: $("complaintName").value.trim(),
-      message: $("complaintMessage").value.trim()
-    });
-
-  if (error) {
-    message("complaintStatus", "Xatolik: " + error.message);
-    return;
+async function start(){
+  try{await loadProducts()}
+  catch(err){$("productsList").textContent="Mahsulotlarni yuklash xatosi: "+err.message}
+  try{await loadChat()}
+  catch(err){$("chatMessages").textContent="Chat xatosi: "+err.message}
+  if(adminToken){
+    try{
+      await api("validate");
+      $("adminPanel").classList.remove("hidden");
+      await loadAdminData();
+    }catch{
+      adminToken=null;
+      sessionStorage.removeItem("vortex_admin_token");
+    }
   }
-
-  $("complaintForm").reset();
-  message("complaintStatus", "Murojaatingiz yuborildi!");
-});
-
-// START
-loadProducts();
-loadChat();
+}
+start();
