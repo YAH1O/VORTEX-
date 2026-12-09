@@ -4,241 +4,151 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#080808">
-  <title>VORTEX | Gaming Store</title>
+  <title>VORTEX STORE</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Orbitron:wght@600;700;800&display=swap" rel="stylesheet">
 </head>
-
 <body>
 
 <header class="header">
-  <a href="#" class="logo">VORTEX<span>.</span></a>
-
+  <a class="logo" href="#">VORTEX<span>.</span></a>
   <nav>
     <a href="#home">Bosh sahifa</a>
     <a href="#products">Mahsulotlar</a>
-    <a href="#chat">LIVE CHAT</a>
+    <a href="#contact">Aloqa</a>
   </nav>
-
   <button id="adminOpen" class="admin-btn">ADMIN</button>
 </header>
 
-<main>
+<section class="hero" id="home">
+  <div>
+    <p class="tag">VORTEX GAMING STORE</p>
+    <h1>YOUR GAME.<br><span>YOUR STYLE.</span></h1>
+    <p>Eng yaxshi mahsulotlar bir joyda.</p>
+    <a class="main-btn" href="#products">XARID QILISH</a>
+  </div>
+</section>
 
-  <section class="hero" id="home">
-    <div class="hero-content">
-      <p class="small-title">WELCOME TO VORTEX</p>
-      <h1>GAMING<br><span>STORE</span></h1>
-      <p>Gaming uchun eng yaxshi mahsulotlar bir joyda.</p>
-      <a href="#products" class="main-btn">MAHSULOTLARNI KO‘RISH</a>
-    </div>
-  </section>
-
-  <section class="products-section" id="products">
-    <div class="section-heading">
-      <p class="small-title">OUR COLLECTION</p>
-      <h2>MAHSULOTLAR</h2>
-    </div>
-
-    <div id="productsList" class="products-grid">
-      <p class="loading">Mahsulotlar yuklanmoqda...</p>
-    </div>
-  </section>
-
-  <!-- PRODUCT DETAIL -->
-  <div id="productModal" class="modal">
-    <div class="modal-content product-detail">
-      <button class="close-btn" id="closeProduct">×</button>
-
-      <div class="gallery">
-        <div class="main-image">
-          <img id="detailMainImage" src="" alt="Mahsulot rasmi">
-        </div>
-
-        <div id="detailThumbnails" class="thumbnails">
-          <button class="thumbnail" data-index="0">
-            <img id="detailThumb1" src="" alt="Rasm 1">
-          </button>
-          <button class="thumbnail" data-index="1">
-            <img id="detailThumb2" src="" alt="Rasm 2">
-          </button>
-          <button class="thumbnail" data-index="2">
-            <img id="detailThumb3" src="" alt="Rasm 3">
-          </button>
-        </div>
-      </div>
-
-      <div class="detail-info">
-        <p class="small-title">VORTEX PRODUCT</p>
-        <h2 id="detailName">Mahsulot nomi</h2>
-        <h3 id="detailPrice">0 so‘m</h3>
-
-        <button id="buyProductBtn" class="main-btn">
-          SOTIB OLISH
-        </button>
-
-        <div class="advantages">
-          <h3>MAHSULOT AFZALLIKLARI</h3>
-          <ul id="detailAdvantages">
-            <li>Afzalliklar yuklanmoqda...</li>
-          </ul>
-        </div>
-      </div>
+<section class="products-section" id="products">
+  <div class="section-head">
+    <div>
+      <p class="tag">OUR COLLECTION</p>
+      <h2>Mahsulotlar</h2>
     </div>
   </div>
+  <div id="productsList" class="products-grid">
+    <p class="loading">Mahsulotlar yuklanmoqda...</p>
+  </div>
+</section>
 
-  <!-- ORDER FORM -->
-  <div id="orderModal" class="modal">
-    <div class="modal-content">
-      <button class="close-btn" id="closeOrder">×</button>
-
-      <p class="small-title">VORTEX ORDER</p>
-      <h2>BUYURTMA BERISH</h2>
-
-      <p id="orderProductName"></p>
-      <p id="orderProductPrice"></p>
-
-      <form id="orderForm">
-        <label for="orderName">Ismingiz</label>
-        <input id="orderName" type="text" placeholder="Ism va familiya" required>
-
-        <label for="orderPhone">Telefon raqamingiz</label>
-        <input id="orderPhone" type="tel" placeholder="+998 90 123 45 67" required>
-
-        <label for="orderTelegram">Telegram username</label>
-        <input id="orderTelegram" type="text" placeholder="@username" required>
-
-        <label for="orderAddress">Yetkazib berish manzili</label>
-        <textarea id="orderAddress" placeholder="Viloyat, shahar, ko‘cha, uy..." required></textarea>
-
-        <button type="submit" class="main-btn">
-          BUYURTMANI YUBORISH
-        </button>
-      </form>
-
-      <p id="orderStatus"></p>
+<div class="modal" id="productModal">
+  <div class="modal-box product-detail">
+    <button class="close" data-close="productModal">×</button>
+    <div class="gallery">
+      <div class="thumbs">
+        <img id="detailThumb1" alt="Rasm 1">
+        <img id="detailThumb2" alt="Rasm 2">
+        <img id="detailThumb3" alt="Rasm 3">
+      </div>
+      <img id="detailMainImage" class="main-image" alt="Mahsulot">
+    </div>
+    <div class="detail-info">
+      <p class="tag">VORTEX PRODUCT</p>
+      <h2 id="detailName">Mahsulot</h2>
+      <h3 id="detailPrice">0 so'm</h3>
+      <h3>Mahsulot afzalliklari</h3>
+      <ul id="detailAdvantages"></ul>
+      <button id="buyProductBtn" class="main-btn">SOTIB OLISH</button>
     </div>
   </div>
+</div>
 
-  <!-- LIVE CHAT -->
-  <section id="chat" class="chat-section">
-    <div class="section-heading">
-      <p class="small-title">COMMUNITY</p>
-      <h2>LIVE CHAT</h2>
-    </div>
+<div class="modal" id="orderModal">
+  <form id="orderForm" class="modal-box form-box">
+    <button type="button" class="close" data-close="orderModal">×</button>
+    <p class="tag">VORTEX ORDER</p>
+    <h2>Buyurtma berish</h2>
+    <input id="orderProductName" readonly placeholder="Mahsulot">
+    <input id="orderProductPrice" readonly placeholder="Narxi">
+    <input id="orderName" required placeholder="Ismingiz">
+    <input id="orderPhone" required type="tel" placeholder="Telefon raqamingiz">
+    <input id="orderTelegram" required placeholder="Telegram username">
+    <textarea id="orderAddress" required placeholder="Yetkazib berish manzili"></textarea>
+    <button class="main-btn" type="submit">BUYURTMA YUBORISH</button>
+    <p id="orderStatus"></p>
+  </form>
+</div>
 
-    <div class="chat-box">
-      <div id="chatMessages" class="chat-messages">
-        <p>Chat yuklanmoqda...</p>
-      </div>
-
-      <form id="chatForm">
-        <input id="chatUsername" type="text" placeholder="Ismingiz" required>
-        <input id="chatMessage" type="text" placeholder="Xabar yozing..." required>
-        <button type="submit">YUBORISH</button>
-      </form>
-    </div>
-  </section>
-
-  <!-- COMPLAINTS -->
-  <section class="complaint-section">
-    <h2>MUROJAAT YUBORISH</h2>
-
-    <form id="complaintForm">
-      <input id="complaintName" type="text" placeholder="Ismingiz" required>
-      <textarea id="complaintMessage" placeholder="Murojaatingiz..." required></textarea>
-      <button type="submit" class="main-btn">YUBORISH</button>
-    </form>
-
-    <p id="complaintStatus"></p>
-  </section>
-
-</main>
-
-<!-- ADMIN LOGIN -->
-<div id="loginModal" class="modal">
-  <div class="modal-content">
-    <button class="close-btn" id="closeLogin">×</button>
-
-    <p class="small-title">VORTEX CONTROL PANEL</p>
+<div class="modal" id="loginModal">
+  <form id="loginForm" class="modal-box form-box">
+    <button type="button" class="close" data-close="loginModal">×</button>
+    <p class="tag">VORTEX CONTROL PANEL</p>
     <h2>ADMIN LOGIN</h2>
-
-    <form id="loginForm">
-      <input id="adminName" type="text" placeholder="ADMIN NAME" required>
-      <input id="adminCode" type="password" placeholder="ADMIN PASSWORD" required>
-      <button type="submit" class="main-btn">KIRISH</button>
-    </form>
-
+    <input id="adminName" required placeholder="Admin nomi">
+    <input id="adminCode" required type="password" placeholder="Admin kodi">
+    <button class="main-btn">KIRISH</button>
     <p id="loginStatus"></p>
-  </div>
+  </form>
 </div>
 
-<!-- ADMIN PANEL -->
-<div id="adminPanel" class="modal">
-  <div class="modal-content admin-content">
-    <button class="close-btn" id="closeAdmin">×</button>
-
-    <p class="small-title">VORTEX CONTROL</p>
-    <h2>ADMIN PANEL</h2>
-
+<section id="adminPanel" class="admin-panel hidden">
+  <div class="admin-top">
+    <div>
+      <p class="tag">CONTROL PANEL</p>
+      <h2>VORTEX ADMIN</h2>
+    </div>
     <button id="adminLogout" class="admin-btn">CHIQISH</button>
-
-    <div class="admin-section">
-      <h3>YANGI MAHSULOT QO‘SHISH</h3>
-
-      <form id="addProductForm">
-        <label>Mahsulot nomi</label>
-        <input id="productName" type="text" placeholder="Masalan: Gaming Mouse" required>
-
-        <label>Narxi (so‘m)</label>
-        <input id="productPrice" type="number" min="1" placeholder="500000" required>
-
-        <label>1-rasm</label>
-        <input id="productImage1" type="file" accept="image/png,image/jpeg,image/webp" required>
-
-        <label>2-rasm</label>
-        <input id="productImage2" type="file" accept="image/png,image/jpeg,image/webp">
-
-        <label>3-rasm</label>
-        <input id="productImage3" type="file" accept="image/png,image/jpeg,image/webp">
-
-        <label>Mahsulot afzalliklari</label>
-        <textarea id="productAdvantages" placeholder="Har bir afzallikni yangi qatordan yozing..."></textarea>
-
-        <button type="submit" class="main-btn">MAHSULOT QO‘SHISH</button>
-      </form>
-
-      <p id="addProductStatus"></p>
-    </div>
-
-    <div class="admin-section">
-      <h3>MAHSULOTLARNI BOSHQARISH</h3>
-      <div id="adminProductsList"></div>
-    </div>
-
-    <div class="admin-section">
-      <h3>BUYURTMALAR</h3>
-      <div id="adminOrdersList">
-        Buyurtmalar yuklanmoqda...
-      </div>
-    </div>
-
-    <div class="admin-section">
-      <h3>MUROJAATLAR</h3>
-      <div id="adminComplaintsList"></div>
-    </div>
-
   </div>
-</div>
 
-<footer class="footer">
-  <a href="#" class="logo">VORTEX<span>.</span></a>
-  <p>© 2026 VORTEX. ALL RIGHTS RESERVED.</p>
-</footer>
+  <form id="addProductForm" class="admin-card">
+    <h3>Yangi mahsulot qo‘shish</h3>
+    <input id="productName" required placeholder="Mahsulot nomi">
+    <input id="productPrice" required type="number" min="0" placeholder="Narxi">
+    <label>1-rasm</label><input id="productImage1" type="file" accept="image/*" required>
+    <label>2-rasm</label><input id="productImage2" type="file" accept="image/*">
+    <label>3-rasm</label><input id="productImage3" type="file" accept="image/*">
+    <textarea id="productAdvantages" placeholder="Afzalliklar (har birini yangi qatorda yozing)"></textarea>
+    <button class="main-btn">MAHSULOT QO‘SHISH</button>
+    <p id="addProductStatus"></p>
+  </form>
+
+  <div class="admin-card">
+    <h3>Mahsulotlar</h3>
+    <div id="adminProductsList"></div>
+  </div>
+  <div class="admin-card">
+    <h3>Buyurtmalar</h3>
+    <div id="adminOrdersList">Yuklanmoqda...</div>
+  </div>
+  <div class="admin-card">
+    <h3>Shikoyatlar</h3>
+    <div id="adminComplaintsList"></div>
+  </div>
+</section>
+
+<section class="bottom-section" id="contact">
+  <div class="admin-card">
+    <h2>LIVE CHAT</h2>
+    <div id="chatMessages" class="chat-messages">Chat yuklanmoqda...</div>
+    <form id="chatForm">
+      <input id="chatUsername" required placeholder="Ismingiz">
+      <input id="chatMessage" required placeholder="Xabar yozing...">
+      <button class="main-btn">YUBORISH</button>
+    </form>
+  </div>
+
+  <div class="admin-card">
+    <h2>Shikoyat yuborish</h2>
+    <form id="complaintForm">
+      <input id="complaintName" required placeholder="Ismingiz">
+      <textarea id="complaintMessage" required placeholder="Shikoyatingiz"></textarea>
+      <button class="main-btn">YUBORISH</button>
+      <p id="complaintStatus"></p>
+    </form>
+  </div>
+</section>
+
+<footer>© 2026 VORTEX STORE. ALL RIGHTS RESERVED.</footer>
 
 <script type="module" src="script.js"></script>
-
 </body>
 </html>
