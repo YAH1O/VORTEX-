@@ -1,355 +1,426 @@
-
 import { createClient } from "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm";
 
 const SUPABASE_URL = "https://vsangukeqikloygewahu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_QbMUUIaGQdickwk50rhnxg_UWmYQG4o";
+
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const $ = id => document.getElementById(id);
-let adminToken = null;
-let chatChannel = null;
+const $ = (id) => document.getElementById(id);
 
-function setStatus(id, message, type = "") {
-  const el = $(id);
-  if (!el) return;
-  el.textContent = message;
-  el.className = "status " + type;
+let adminToken = sessionStorage.getItem("vortex_admin_token") || "";
+
+function showStatus(id, message) {
+  $(id).textContent = message;
 }
 
-async function adminRequest(action, extra = {}) {
-  const { data, error } = await supabase.functions.invoke("vortex-admin-login", {
-    body: { action, token: adminToken, ...extra }
+function safeText(value) {
+  return String(value ?? "");
+}
+
+// EDGE FUNCTION: super-endpoint
+async function callAdmin(actionData) {
+  const { data, error } = await supabase.functions.invoke("super-endpoint", {
+    body: actionData
   });
-  if (error) throw new Error(error.message || "Server bilan aloqa xatosi");
-  if (!data?.success) throw new Error(data?.message || data?.error || "So‘rov bajarilmadi");
+
+  if (error) throw error;
+  if (!data) throw new Error("Server javob bermadi");
+  if (data.error) throw new Error(data.error);
+  if (data.success === false) throw new Error(data.message || "Xatolik");
+
   return data;
 }
 
-// MAHSULOTLARNI KO‘RSATISH
+// MAHSULOTLARNI YUKLASH
 async function loadProducts() {
-  const list = $("productList");
-  list.textContent = "Mahsulotlar yuklanmoqda...";
+  const container = $("productsList");
+  container.textContent = "Mahsulotlar yuklanmoqda...";
 
   const { data, error } = await supabase
     .from("products")
-    .select("id,name,price,image1,image2,image3")
+    .select("*")
     .order("created_at", { ascending: false });
 
   if (error) {
-    list.textContent = "Mahsulotlarni yuklab bo‘lmadi.";
-    console.error(error);
+    container.textContent = "Mahsulotlarni yuklashda xatolik: " + error.message;
     return;
   }
 
-  list.replaceChildren();
-  if (!data?.length) {
-    list.textContent = "Hozircha mahsulot yo‘q.";
+  container.replaceChildren();
+
+  if (!data || data.length === 0) {
+    container.textContent = "Hozircha mahsulotlar mavjud emas.";
     return;
   }
 
   data.forEach(product => {
-    const images = [product.image1, product.image2, product.image3].filter(Boolean);
     const card = document.createElement("article");
     card.className = "product-card";
 
-    const photo = document.createElement("div");
-    photo.className = "product-photo";
-    const mainImage = document.createElement("img");
-    mainImage.src = images[0] || "";
-    mainImage.alt = product.name;
-    mainImage.loading = "lazy";
-    photo.append(mainImage);
+    const imageBox = document.createElement("div");
+    imageBox.className = "product-image";
 
-    if (images.length > 1) {
-      const count = document.createElement("span");
-      count.className = "photo-count";
-      count.textContent = `${images.length} RASM`;
-      photo.append(count);
+    const imageUrl = product.image1 || product.image2 || product.image3;
+
+    if (imageUrl) {
+      const img = document.createElement("img");
+      img.src = imageUrl;
+      img.alt = safeText(product.name);
+      img.loading = "lazy";
+      imageBox.appendChild(img);
+    } else {
+      imageBox.textContent = "VORTEX";
     }
 
     const info = document.createElement("div");
     info.className = "product-info";
-    const title = document.createElement("h3");
-    title.textContent = product.name;
-    const price = document.createElement("div");
+
+    const name = document.createElement("h3");
+    name.textContent = safeText(product.name);
+
+    const price = document.createElement("p");
     price.className = "price";
-    price.textContent = Number(product.price).toLocaleString("uz-UZ") + " so‘m";
-    info.append(title, price);
+    price.textContent = Number(product.price).toLocaleString("uz-UZ") + " so'm";
 
-    if (images.length > 1) {
-      const thumbs = document.createElement("div");
-      thumbs.className = "product-thumbs";
-      images.forEach(url => {
-        const thumb = document.createElement("img");
-        thumb.src = url;
-        thumb.alt = "Mahsulot rasmi";
-        thumb.loading = "lazy";
-        thumb.addEventListener("click", () => { mainImage.src = url; });
-        thumbs.append(thumb);
-      });
-      info.append(thumbs);
-    }
-
-    card.append(photo, info);
-    list.append(card);
+    info.append(name, price);
+    card.append(imageBox, info);
+    container.appendChild(card);
   });
 }
 
-// RASMNI BASE64 QILISH
-async function fileToBase64(file) {
-  if (!file) return null;
-  if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
-    throw new Error("Faqat JPG, PNG yoki WEBP rasm tanlang.");
-  }
-  if (file.size > 2 * 1024 * 1024) {
-    throw new Error("Har bir rasm 2 MB dan kichik bo‘lishi kerak.");
-  }
-
-  const buffer = await file.arrayBuffer();
-  const bytes = new Uint8Array(buffer);
-  let binary = "";
-  for (let i = 0; i < bytes.length; i += 0x8000) {
-    binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  }
-  return {
-    name: file.name,
-    type: file.type,
-    data: btoa(binary)
-  };
-}
-
-// ADMIN LOGIN
-$("adminButton").addEventListener("click", () => {
-  $("loginModal").classList.add("open");
-  $("loginMessage").textContent = "";
-});
-
-$("closeModal").addEventListener("click", () => {
-  $("loginModal").classList.remove("open");
-});
-
-$("loginModal").addEventListener("click", event => {
-  if (event.target === $("loginModal")) $("loginModal").classList.remove("open");
-});
-
-$("loginForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector("button[type=submit]");
-  button.disabled = true;
-  setStatus("loginMessage", "Tekshirilmoqda...");
-
-  try {
-    const { data, error } = await supabase.functions.invoke("vortex-admin-login", {
-      body: {
-        action: "login",
-        name: $("adminName").value.trim(),
-        code: $("adminPassword").value
-      }
-    });
-
-    if (error) throw new Error(error.message);
-    if (!data?.success || !data.token) {
-      throw new Error("SIZ ADMIN EMASSIZ!");
-    }
-
-    adminToken = data.token;
-    $("loginModal").classList.remove("open");
-    $("adminPanel").classList.add("open");
-    $("adminPanel").scrollIntoView({ behavior: "smooth" });
-    $("adminPassword").value = "";
-    await loadAdminData();
-  } catch (error) {
-    setStatus("loginMessage", error.message || "SIZ ADMIN EMASSIZ!", "error");
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// ADMIN MA'LUMOTLARI
-async function loadAdminData() {
-  try {
-    const [productsData, complaintsData] = await Promise.all([
-      adminRequest("products"),
-      adminRequest("complaints")
-    ]);
-
-    const productList = $("adminProductList");
-    productList.replaceChildren();
-
-    productsData.products.forEach(product => {
-      const row = document.createElement("div");
-      row.className = "admin-product";
-      const name = document.createElement("span");
-      name.textContent = `${product.name} — ${Number(product.price).toLocaleString("uz-UZ")} so‘m`;
-      const del = document.createElement("button");
-      del.className = "delete-btn";
-      del.textContent = "O‘CHIRISH";
-      del.addEventListener("click", async () => {
-        if (!confirm("Mahsulotni o‘chirmoqchimisiz?")) return;
-        try {
-          await adminRequest("deleteProduct", { id: product.id });
-          await loadAdminData();
-          await loadProducts();
-        } catch (error) {
-          alert(error.message);
-        }
-      });
-      row.append(name, del);
-      productList.append(row);
-    });
-
-    const complaintList = $("complaintList");
-    complaintList.replaceChildren();
-
-    if (!complaintsData.complaints.length) {
-      complaintList.textContent = "Hozircha shikoyat yo‘q.";
-    }
-
-    complaintsData.complaints.forEach(item => {
-      const row = document.createElement("div");
-      row.className = "complaint-item";
-      const name = document.createElement("strong");
-      name.textContent = item.name;
-      const message = document.createElement("p");
-      message.textContent = item.message;
-      row.append(name, message);
-      complaintList.append(row);
-    });
-  } catch (error) {
-    if (error.message.includes("ADMIN")) {
-      adminToken = null;
-      $("adminPanel").classList.remove("open");
-    }
-    alert(error.message);
-  }
-}
-
-// MAHSULOT QO‘SHISH
-$("productForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector("button[type=submit]");
-  button.disabled = true;
-  setStatus("productStatus", "Mahsulot va rasmlar yuklanmoqda...");
-
-  try {
-    const files = [
-      $("productImage1").files[0],
-      $("productImage2").files[0],
-      $("productImage3").files[0]
-    ].filter(Boolean);
-
-    if (!files.length) throw new Error("Kamida bitta rasm tanlang.");
-
-    const images = await Promise.all(files.map(fileToBase64));
-
-    await adminRequest("addProduct", {
-      name: $("productName").value.trim(),
-      price: Number($("productPrice").value),
-      images
-    });
-
-    $("productForm").reset();
-    setStatus("productStatus", "Mahsulot muvaffaqiyatli qo‘shildi!", "success");
-    await loadProducts();
-    await loadAdminData();
-  } catch (error) {
-    setStatus("productStatus", error.message, "error");
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// ADMIN CHIQISH
-$("logoutButton").addEventListener("click", () => {
-  adminToken = null;
-  $("adminPanel").classList.remove("open");
-  $("loginForm").reset();
-  window.scrollTo({ top: 0, behavior: "smooth" });
-});
-
-// SHIKOYAT YUBORISH
-$("complaintForm").addEventListener("submit", async event => {
-  event.preventDefault();
-  const button = event.currentTarget.querySelector("button");
-  button.disabled = true;
-  setStatus("complaintMessage", "Yuborilmoqda...");
-
-  try {
-    const { error } = await supabase.from("complaints").insert({
-      name: $("complaintName").value.trim(),
-      message: $("complaintText").value.trim()
-    });
-    if (error) throw error;
-    $("complaintForm").reset();
-    setStatus("complaintMessage", "Shikoyat yuborildi!", "success");
-  } catch (error) {
-    setStatus("complaintMessage", error.message, "error");
-  } finally {
-    button.disabled = false;
-  }
-});
-
-// LIVE CHAT
-function addChatMessage(item) {
-  const container = $("chatMessages");
-  const row = document.createElement("div");
-  row.className = "chat-message";
-  const name = document.createElement("strong");
-  name.textContent = item.username;
-  const message = document.createElement("p");
-  message.textContent = item.message;
-  row.append(name, message);
-  container.append(row);
-  container.scrollTop = container.scrollHeight;
-}
-
+// CHAT
 async function loadChat() {
   const container = $("chatMessages");
-  container.replaceChildren();
 
   const { data, error } = await supabase
     .from("chat")
-    .select("id,username,message,created_at")
+    .select("username,message,created_at")
     .order("created_at", { ascending: true })
-    .limit(100);
+    .limit(50);
 
   if (error) {
-    setStatus("chatStatus", "Chat yuklanmadi: " + error.message, "error");
+    container.textContent = "Chat xatoligi: " + error.message;
     return;
   }
 
-  data.forEach(addChatMessage);
+  container.replaceChildren();
 
-  if (chatChannel) await supabase.removeChannel(chatChannel);
+  (data || []).forEach(item => {
+    const message = document.createElement("div");
+    message.className = "chat-message";
 
-  chatChannel = supabase.channel("vortex-live-chat")
-    .on("postgres_changes", {
-      event: "INSERT",
-      schema: "public",
-      table: "chat"
-    }, payload => addChatMessage(payload.new))
-    .subscribe();
+    const username = document.createElement("strong");
+    username.textContent = safeText(item.username);
+
+    const text = document.createElement("p");
+    text.textContent = safeText(item.message);
+
+    message.append(username, text);
+    container.appendChild(message);
+  });
+
+  container.scrollTop = container.scrollHeight;
 }
 
-$("chatForm").addEventListener("submit", async event => {
+$("chatForm").addEventListener("submit", async (event) => {
   event.preventDefault();
-  const button = event.currentTarget.querySelector("button");
+
+  const username = $("chatUsername").value.trim();
+  const message = $("chatMessage").value.trim();
+
+  if (!username || !message) return;
+
+  const button = event.submitter;
   button.disabled = true;
 
+  const { error } = await supabase.from("chat").insert({
+    username,
+    message
+  });
+
+  button.disabled = false;
+
+  if (error) {
+    alert("Xabar yuborilmadi: " + error.message);
+    return;
+  }
+
+  $("chatMessage").value = "";
+  await loadChat();
+});
+
+// CHAT REALTIME
+supabase
+  .channel("vortex-live-chat")
+  .on(
+    "postgres_changes",
+    { event: "*", schema: "public", table: "chat" },
+    loadChat
+  )
+  .subscribe();
+
+// MUROJAAT YUBORISH
+$("complaintForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const name = $("complaintName").value.trim();
+  const message = $("complaintMessage").value.trim();
+
+  if (!name || !message) return;
+
+  const button = event.submitter;
+  button.disabled = true;
+
+  const { error } = await supabase.from("complaints").insert({
+    name,
+    message
+  });
+
+  button.disabled = false;
+
+  if (error) {
+    alert("Murojaat yuborilmadi: " + error.message);
+    return;
+  }
+
+  alert("Murojaatingiz yuborildi!");
+  $("complaintForm").reset();
+});
+
+// ADMIN OYNASINI OCHISH
+$("adminButton").addEventListener("click", () => {
+  if (adminToken) {
+    openAdminPanel();
+  } else {
+    $("loginModal").classList.remove("hidden");
+  }
+});
+
+$("closeLogin").addEventListener("click", () => {
+  $("loginModal").classList.add("hidden");
+});
+
+// ADMIN LOGIN
+$("loginForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const name = $("adminName").value.trim();
+  const code = $("adminCode").value;
+
+  showStatus("loginStatus", "Tekshirilmoqda...");
+
   try {
-    const { error } = await supabase.from("chat").insert({
-      username: $("chatName").value.trim(),
-      message: $("chatText").value.trim()
+    const data = await callAdmin({
+      action: "login",
+      name,
+      code
     });
-    if (error) throw error;
-    $("chatText").value = "";
-    setStatus("chatStatus", "Xabar yuborildi!", "success");
+
+    if (!data.token) throw new Error("Token olinmadi");
+
+    adminToken = data.token;
+    sessionStorage.setItem("vortex_admin_token", adminToken);
+
+    $("adminCode").value = "";
+    $("loginModal").classList.add("hidden");
+    $("loginForm").reset();
+    showStatus("loginStatus", "");
+    openAdminPanel();
+
   } catch (error) {
-    setStatus("chatStatus", error.message, "error");
+    adminToken = "";
+    sessionStorage.removeItem("vortex_admin_token");
+    showStatus("loginStatus", "SIZ ADMIN EMASSIZ!");
+    console.error(error);
+  }
+});
+
+// ADMIN PANEL
+async function openAdminPanel() {
+  $("adminPanel").classList.remove("hidden");
+  await loadAdminProducts();
+  await loadComplaints();
+}
+
+// ADMIN MAHSULOTLARI
+async function loadAdminProducts() {
+  const container = $("adminProducts");
+  container.textContent = "Yuklanmoqda...";
+
+  try {
+    const { data, error } = await supabase
+      .from("products")
+      .select("id,name,price")
+      .order("created_at", { ascending: false });
+
+    if (error) throw error;
+
+    container.replaceChildren();
+
+    if (!data || data.length === 0) {
+      container.textContent = "Mahsulot yo'q.";
+      return;
+    }
+
+    data.forEach(product => {
+      const item = document.createElement("div");
+      item.className = "admin-product";
+
+      const title = document.createElement("span");
+      title.textContent = `${safeText(product.name)} — ${Number(product.price).toLocaleString("uz-UZ")} so'm`;
+
+      const button = document.createElement("button");
+      button.className = "delete-button";
+      button.textContent = "O'CHIRISH";
+
+      button.addEventListener("click", async () => {
+        if (!confirm("Mahsulotni o'chirmoqchimisiz?")) return;
+
+        button.disabled = true;
+
+        try {
+          await callAdmin({
+            action: "deleteProduct",
+            token: adminToken,
+            id: product.id
+          });
+
+          await loadProducts();
+          await loadAdminProducts();
+        } catch (error) {
+          alert("O'chirishda xatolik: " + error.message);
+          button.disabled = false;
+        }
+      });
+
+      item.append(title, button);
+      container.appendChild(item);
+    });
+
+  } catch (error) {
+    container.textContent = "Xatolik: " + error.message;
+  }
+}
+
+// MUROJAATLARNI ADMINDA KO'RISH
+async function loadComplaints() {
+  const container = $("adminComplaints");
+  container.textContent = "Yuklanmoqda...";
+
+  try {
+    const data = await callAdmin({
+      action: "complaints",
+      token: adminToken
+    });
+
+    container.replaceChildren();
+
+    if (!data.complaints || data.complaints.length === 0) {
+      container.textContent = "Hozircha murojaatlar yo'q.";
+      return;
+    }
+
+    data.complaints.forEach(item => {
+      const box = document.createElement("div");
+      box.className = "complaint-item";
+
+      const name = document.createElement("strong");
+      name.textContent = safeText(item.name);
+
+      const message = document.createElement("p");
+      message.textContent = safeText(item.message);
+
+      box.append(name, message);
+      container.appendChild(box);
+    });
+
+  } catch (error) {
+    container.textContent = "Xatolik: " + error.message;
+  }
+}
+
+// RASMLARNI BASE64 GA O'GIRISH
+function fileToBase64(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = String(reader.result);
+      resolve(result.split(",")[1]);
+    };
+
+    reader.onerror = () => reject(new Error("Rasmni o'qib bo'lmadi"));
+    reader.readAsDataURL(file);
+  });
+}
+
+// MAHSULOT QO'SHISH
+$("productForm").addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  const name = $("productName").value.trim();
+  const price = Number($("productPrice").value);
+  const files = Array.from($("productImages").files || []);
+  const button = event.submitter;
+
+  if (files.length > 3) {
+    showStatus("productStatus", "Maksimum 3 ta rasm tanlang.");
+    return;
+  }
+
+  for (const file of files) {
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+      showStatus("productStatus", "Faqat JPG, PNG yoki WEBP rasmlar.");
+      return;
+    }
+
+    if (file.size > 2 * 1024 * 1024) {
+      showStatus("productStatus", "Har bir rasm 2 MB dan kichik bo'lsin.");
+      return;
+    }
+  }
+
+  button.disabled = true;
+  showStatus("productStatus", "Mahsulot qo'shilmoqda...");
+
+  try {
+    const images = [];
+
+    for (const file of files) {
+      images.push({
+        type: file.type,
+        data: await fileToBase64(file)
+      });
+    }
+
+    await callAdmin({
+      action: "addProduct",
+      token: adminToken,
+      name,
+      price,
+      images
+    });
+
+    showStatus("productStatus", "Mahsulot muvaffaqiyatli qo'shildi!");
+    $("productForm").reset();
+
+    await loadProducts();
+    await loadAdminProducts();
+
+  } catch (error) {
+    showStatus("productStatus", "Xatolik: " + error.message);
   } finally {
     button.disabled = false;
   }
 });
 
+// ADMIN'DAN CHIQISH
+$("logoutButton").addEventListener("click", () => {
+  adminToken = "";
+  sessionStorage.removeItem("vortex_admin_token");
+  $("adminPanel").classList.add("hidden");
+});
+
+// BOSHLANG'ICH YUKLASH
 loadProducts();
 loadChat();
