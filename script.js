@@ -10,27 +10,61 @@ const ADMIN_EMAIL = "ADMIN_EMAILINGNI_SHU_YERGA_YOZ";
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 const $ = id => document.getElementById(id);
 
+const adminButton = $("adminButton");
 const loginModal = $("loginModal");
 const adminPanel = $("adminPanel");
 
 function show(el, display = "block") {
   if (el) el.style.display = display;
 }
+
 function hide(el) {
   if (el) el.style.display = "none";
 }
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, c => ({
-    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;"
-  })[c]);
+
+function msg(text) {
+  alert(text);
 }
+
 function status(id, text) {
   if ($(id)) $(id).textContent = text;
 }
 
-// LOGIN MODAL
-$("adminButton").addEventListener("click", () => {
-  show(loginModal, "flex");
+function escapeHTML(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#039;"
+  })[c]);
+}
+
+// ADMIN BUTTON: faqat admin hisobiga kirganda ko‘rinadi
+async function checkAdmin() {
+  const { data, error } = await supabase.auth.getSession();
+
+  if (error) console.error(error);
+
+  const user = data?.session?.user;
+  const isAdmin = Boolean(
+    user &&
+    ADMIN_EMAIL !== "ADMIN_EMAILINGNI_SHU_YERGA_YOZ" &&
+    user.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+  );
+
+  adminButton.style.display = isAdmin ? "inline-block" : "none";
+  hide(adminPanel);
+
+  if (isAdmin) {
+    await loadAdminProducts();
+    await loadComplaints();
+  }
+}
+
+adminButton.addEventListener("click", () => {
+  show(adminPanel);
+  adminPanel.scrollIntoView({ behavior: "smooth" });
 });
 
 $("closeModal").addEventListener("click", () => hide(loginModal));
@@ -51,8 +85,8 @@ $("loginForm").addEventListener("submit", async e => {
     return;
   }
 
-  if (ADMIN_EMAIL.includes("ADMIN_EMAILINGNI")) {
-    status("loginMessage", "Avval ADMIN_EMAIL ni to‘ldir!");
+  if (ADMIN_EMAIL === "ADMIN_EMAILINGNI_SHU_YERGA_YOZ") {
+    status("loginMessage", "Script ichidagi ADMIN_EMAIL ni to‘ldiring.");
     return;
   }
 
@@ -72,46 +106,31 @@ $("loginForm").addEventListener("submit", async e => {
   await checkAdmin();
 });
 
-// ADMIN SESSION
-async function checkAdmin() {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) console.error(error);
-
-  const user = data?.session?.user;
-  const isAdmin = user?.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase();
-
-  show(adminPanel, "block" === "none" ? "none" : "block");
-  if (!isAdmin) hide(adminPanel);
-
-  if (isAdmin) {
-    await loadAdminProducts();
-    await loadComplaints();
-  }
-}
-
+// SESSION
 supabase.auth.onAuthStateChange(() => {
   setTimeout(checkAdmin, 0);
 });
+
 checkAdmin();
 
 // LOGOUT
 $("logoutButton").addEventListener("click", async () => {
   const { error } = await supabase.auth.signOut();
+
   if (error) {
-    console.error(error);
+    msg(error.message);
     return;
   }
-  hide(adminPanel);
-  message("Admin hisobdan chiqildi.");
-});
 
-function message(text) {
-  alert(text);
-}
+  hide(adminPanel);
+  adminButton.style.display = "none";
+  msg("Hisobdan chiqildi!");
+});
 
 // PRODUCTS
 async function loadProducts() {
   const list = $("productList");
+
   const { data, error } = await supabase
     .from("products")
     .select("*")
@@ -130,25 +149,30 @@ async function loadProducts() {
 
   list.innerHTML = data.map(p => {
     const images = [p.image1, p.image2, p.image3].filter(Boolean);
+
     return `
       <article class="product-card">
-        ${images.map(url => `<img src="${escapeHTML(url)}" alt="Mahsulot rasmi">`).join("")}
+        ${images.map(url =>
+          `<img src="${escapeHTML(url)}" alt="Mahsulot rasmi">`
+        ).join("")}
         <h3>${escapeHTML(p.name)}</h3>
         <p>${Number(p.price).toLocaleString("uz-UZ")} so‘m</p>
-      </article>`;
+      </article>
+    `;
   }).join("");
 }
 
 // ADMIN PRODUCTS
 async function loadAdminProducts() {
   const list = $("adminProductList");
+
   const { data, error } = await supabase
     .from("products")
     .select("*")
     .order("created_at", { ascending: false });
 
   if (error) {
-    list.textContent = "Admin mahsulotlari yuklanmadi.";
+    list.textContent = "Mahsulotlarni olishda xatolik!";
     console.error(error);
     return;
   }
@@ -156,21 +180,30 @@ async function loadAdminProducts() {
   list.innerHTML = (data || []).map(p => `
     <div class="admin-product">
       ${escapeHTML(p.name)} — ${escapeHTML(p.price)}
-      <button data-delete="${p.id}" type="button">O‘CHIRISH</button>
+      <button type="button" data-delete="${p.id}">O‘CHIRISH</button>
     </div>
-  `).join("");
+  `).join("") || "Mahsulotlar yo‘q.";
 }
 
-// UPLOAD IMAGE
+// IMAGE UPLOAD
 async function uploadImage(file) {
   if (!file) return null;
-  if (!file.type.startsWith("image/")) throw new Error("Faqat rasm tanlang!");
+
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Faqat rasm faylini tanlang!");
+  }
 
   const path = `${Date.now()}-${crypto.randomUUID()}-${file.name.replace(/[^a-zA-Z0-9._-]/g, "_")}`;
-  const { error } = await supabase.storage.from("product-images").upload(path, file);
+
+  const { error } = await supabase.storage
+    .from("product-images")
+    .upload(path, file);
+
   if (error) throw error;
 
-  return supabase.storage.from("product-images").getPublicUrl(path).data.publicUrl;
+  return supabase.storage
+    .from("product-images")
+    .getPublicUrl(path).data.publicUrl;
 }
 
 // ADD PRODUCT
@@ -180,7 +213,10 @@ $("productForm").addEventListener("submit", async e => {
   try {
     const name = $("productName").value.trim();
     const price = Number($("productPrice").value);
-    if (!name || !Number.isFinite(price) || price <= 0) throw new Error("Nom va narxni tekshiring!");
+
+    if (!name || !Number.isFinite(price) || price <= 0) {
+      throw new Error("Mahsulot nomi va narxini tekshiring!");
+    }
 
     const image1 = await uploadImage($("productImage1").files[0]);
     const image2 = await uploadImage($("productImage2").files[0]);
@@ -189,15 +225,18 @@ $("productForm").addEventListener("submit", async e => {
     const { error } = await supabase.from("products").insert([{
       name, price, image1, image2, image3
     }]);
+
     if (error) throw error;
 
     $("productForm").reset();
     status("productStatus", "Mahsulot qo‘shildi!");
+
     await loadProducts();
     await loadAdminProducts();
+
   } catch (error) {
     console.error(error);
-    status("productStatus", "Xato: " + error.message);
+    status("productStatus", "Xatolik: " + error.message);
   }
 });
 
@@ -205,11 +244,16 @@ $("productForm").addEventListener("submit", async e => {
 $("adminProductList").addEventListener("click", async e => {
   const button = e.target.closest("[data-delete]");
   if (!button) return;
-  if (!confirm("Mahsulotni o‘chirasizmi?")) return;
 
-  const { error } = await supabase.from("products").delete().eq("id", button.dataset.delete);
+  if (!confirm("Mahsulotni o‘chirmoqchimisiz?")) return;
+
+  const { error } = await supabase
+    .from("products")
+    .delete()
+    .eq("id", button.dataset.delete);
+
   if (error) {
-    message(error.message);
+    msg("O‘chirishda xatolik: " + error.message);
     return;
   }
 
@@ -217,7 +261,7 @@ $("adminProductList").addEventListener("click", async e => {
   await loadAdminProducts();
 });
 
-// COMPLAINT
+// COMPLAINT FORM
 $("complaintForm").addEventListener("submit", async e => {
   e.preventDefault();
 
@@ -239,9 +283,10 @@ $("complaintForm").addEventListener("submit", async e => {
   status("complaintMessage", "Xabaringiz yuborildi!");
 });
 
-// ADMIN COMPLAINTS
+// LOAD COMPLAINTS
 async function loadComplaints() {
   const list = $("complaintList");
+
   const { data, error } = await supabase
     .from("complaints")
     .select("*")
@@ -261,9 +306,10 @@ async function loadComplaints() {
   `).join("") || "Shikoyatlar yo‘q.";
 }
 
-// CHAT
+// LIVE CHAT
 async function loadChat() {
   const list = $("chatMessages");
+
   const { data, error } = await supabase
     .from("chat")
     .select("*")
@@ -293,7 +339,12 @@ $("chatForm").addEventListener("submit", async e => {
   const username = $("chatName").value.trim();
   const text = $("chatText").value.trim();
 
-  const { error } = await supabase.from("chat").insert([{ username, message: text }]);
+  if (!username || !text) return;
+
+  const { error } = await supabase.from("chat").insert([{
+    username,
+    message: text
+  }]);
 
   if (error) {
     console.error(error);
@@ -305,7 +356,7 @@ $("chatForm").addEventListener("submit", async e => {
   status("chatStatus", "Xabar yuborildi!");
 });
 
-// REALTIME
+// REALTIME CHAT
 supabase.channel("vortex-live-chat")
   .on("postgres_changes", {
     event: "*",
