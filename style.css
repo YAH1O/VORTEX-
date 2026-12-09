@@ -13,6 +13,7 @@ body {
   background: #080808;
   color: #fff;
   font-family: Arial, sans-serif;
+  transition: background .25s, color .25s;
 }
 
 .header {
@@ -21,6 +22,7 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 20px;
   background: #101010;
   border-bottom: 1px solid #252525;
   position: sticky;
@@ -56,6 +58,17 @@ nav a {
 
 nav a:hover {
   color: white;
+}
+
+.theme-toggle {
+  width: 42px;
+  height: 42px;
+  border: 1px solid #555;
+  border-radius: 50%;
+  background: #222;
+  color: white;
+  cursor: pointer;
+  font-size: 19px;
 }
 
 .hero {
@@ -111,6 +124,12 @@ nav a:hover {
 .main-btn:hover {
   background: #aaa;
   transform: translateY(-2px);
+}
+
+.main-btn:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+  transform: none;
 }
 
 .products-section,
@@ -182,10 +201,6 @@ nav a:hover {
   margin-bottom: 15px;
 }
 
-.loading {
-  color: #999;
-}
-
 .contact-section {
   background: #101010;
   border-top: 1px solid #252525;
@@ -250,25 +265,19 @@ textarea:focus {
   border-color: #999;
 }
 
+input[type="file"] {
+  cursor: pointer;
+}
+
 textarea {
   min-height: 110px;
   resize: vertical;
 }
 
-.simple-form {
-  display: flex;
-  flex-direction: column;
-  gap: 13px;
-}
-
-.simple-form label {
-  color: #aaa;
-  font-size: 13px;
-}
-
 .status {
   color: #bbb;
   font-size: 13px;
+  overflow-wrap: anywhere;
 }
 
 .footer {
@@ -427,15 +436,16 @@ textarea {
   position: fixed;
   bottom: 18px;
   right: 18px;
-  width: 38px;
-  height: 38px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
-  border: 1px solid #555;
+  border: 1px solid #777;
   background: #171717;
   color: white;
   cursor: pointer;
-  z-index: 200;
+  z-index: 600;
   font-weight: bold;
+  box-shadow: 0 3px 15px #0008;
 }
 
 .admin-item {
@@ -450,6 +460,13 @@ textarea {
   flex-wrap: wrap;
 }
 
+.admin-item p {
+  color: #bbb;
+  font-size: 13px;
+  margin-top: 7px;
+  overflow-wrap: anywhere;
+}
+
 .admin-item button {
   padding: 8px 12px;
   cursor: pointer;
@@ -457,6 +474,139 @@ textarea {
   color: white;
   border: 1px solid #555;
   border-radius: 4px;
+}
+
+/* OQ TEMA */
+
+body.light-theme {
+  background: #f5f5f5;
+  color: #111;
+}
+
+.light-theme .header,
+.light-theme .contact-section,
+.light-theme .admin-section {
+  background: #fff;
+  border-color: #ddd;
+}
+
+.light-theme .logo,
+.light-theme .section-heading h2,
+.light-theme .contact-section h2,
+.light-theme .admin-header h2,
+.light-theme .admin-section h3,
+.light-theme .product-info h3 {
+  color: #111;
+}
+
+.light-theme nav a {
+  color: #555;
+}
+
+.light-theme nav a:hover {
+  color: #000;
+}
+
+.light-theme .hero {
+  background: radial-gradient(circle, #ddd 0%, #f5f5f5 75%);
+}
+
+.light-theme .hero h1,
+.light-theme .hero > p:not(.hero-label) {
+  color: #111;
+}
+
+.light-theme .hero h1 span {
+  color: #777;
+}
+
+.light-theme .hero-label,
+.light-theme .small-label {
+  color: #666;
+}
+
+.light-theme .product-card,
+.light-theme .modal-content,
+.light-theme .admin-item {
+  background: #fff;
+  color: #111;
+  border-color: #ddd;
+}
+
+.light-theme .product-price,
+.light-theme .detail-price,
+.light-theme .product-details ul,
+.light-theme .admin-item p,
+.light-theme .product-details h3 {
+  color: #444;
+}
+
+.light-theme input,
+.light-theme textarea {
+  background: #fff;
+  color: #111;
+  border-color: #ccc;
+}
+
+.light-theme .chat-messages {
+  background: #f1f1f1;
+  color: #111;
+  border-color: #ddd;
+}
+
+.light-theme .chat-message {
+  background: #e6e6e6;
+}
+
+.light-theme .chat-message strong {
+  color: #111;
+}
+
+.light-theme .modal {
+  background: #0008;
+}
+
+.light-theme .modal-close {
+  color: #111;
+}
+
+.light-theme .detail-main-image {
+  background: #eee;
+}
+
+.light-theme .secondary-btn {
+  background: #eee;
+  color: #111;
+  border-color: #ccc;
+}
+
+.light-theme .admin-panel {
+  background: #f5f5f5;
+}
+
+.light-theme .admin-mini {
+  background: #fff;
+  color: #111;
+  border-color: #bbb;
+}
+
+.light-theme .footer {
+  background: #eee;
+  border-color: #ddd;
+}
+
+.light-theme .footer .logo {
+  color: #111;
+}
+
+.light-theme .footer p {
+  color: #555;
+}
+
+.light-theme .theme-toggle {
+  background: #eee;
+  color: #111;
+  border-color: #bbb;
 }
 
 @media (max-width: 650px) {
